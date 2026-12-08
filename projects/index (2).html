@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>سامانه تشخیص آریتمی قلبی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f9; --card:#ffffff; --ink:#123a63; --muted:#5c6b80;
+    --blue:#1e88e5; --green:#1eae60; --red:#e53935; --amber:#f9a825;
+    --line:#dde6f0; --radius:16px;
+    --shadow:0 6px 22px rgba(18,58,99,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Vazirmatn',Tahoma,sans-serif;
+    background:linear-gradient(180deg,#f4f7fb 0%,#e9f0f8 100%);
+    color:var(--ink); min-height:100vh; padding:24px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;align-items:center;gap:18px;
+    background:linear-gradient(135deg,#ffffff,#f6faff);
+    border-radius:var(--radius);padding:22px 26px;
+    box-shadow:var(--shadow);margin-bottom:22px;
+    border-right:6px solid var(--blue);
+  }
+  header .logo{font-size:56px;line-height:1}
+  header h1{font-size:26px;font-weight:800;color:var(--ink)}
+  header p{color:var(--muted);font-size:14px;margin-top:4px}
+  header .badge{
+    margin-right:auto;background:#e8f2fd;color:var(--blue);
+    font-size:12px;font-weight:700;padding:8px 14px;border-radius:999px;
+  }
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:22px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--card);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px;
+  }
+  .card h2{font-size:18px;font-weight:700;margin-bottom:16px;color:var(--ink)}
+  .card h2 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;
+    background:var(--blue);margin-left:8px;vertical-align:middle}
+
+  /* ---------- Form ---------- */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;
+    color:var(--muted);margin-bottom:6px}
+  .field label span{font-weight:400;color:#9aa9ba;font-size:11px}
+  .field input[type=range]{width:100%;accent-color:var(--blue)}
+  .field .row{display:flex;align-items:center;gap:10px}
+  .field .val{
+    min-width:74px;text-align:center;font-weight:700;
+    background:#f2f7fd;color:var(--blue);
+    border-radius:8px;padding:6px 8px;font-size:14px;
+  }
+
+  /* ---------- Buttons ---------- */
+  .actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+  button{
+    font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
+    border:none;border-radius:10px;padding:12px 18px;transition:.18s;
+  }
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(30,136,229,.35)}
+  .btn-primary:hover{background:#1565c0}
+  .btn-ghost{background:#eef3f9;color:var(--ink)}
+  .btn-ghost:hover{background:#dde6f0}
+  .btn-sample{background:#fff3e0;color:#b26a00}
+  .btn-sample:hover{background:#ffe0b2}
+
+  /* ---------- Result ---------- */
+  .result{display:none;margin-top:20px;border-radius:var(--radius);padding:22px;
+    animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .result.safe  {background:linear-gradient(135deg,#e6f8ee,#c8f0d8);border-right:8px solid var(--green);color:#0b5c33}
+  .result.danger{background:linear-gradient(135deg,#fdecec,#fbd5d5);border-right:8px solid var(--red);color:#7a1515}
+  .result.unknown{background:linear-gradient(135deg,#fff8e1,#ffecb3);border-right:8px solid var(--amber);color:#6d4c00}
+  .result h3{font-size:20px;font-weight:800;margin-bottom:8px}
+  .result .meta{font-size:14px;margin-top:6px}
+  .result .meta b{font-weight:800}
+
+  /* ---------- Confidence meter ---------- */
+  .meter{margin-top:14px;background:rgba(255,255,255,.7);border-radius:999px;height:14px;overflow:hidden}
+  .meter > i{display:block;height:100%;border-radius:999px;transition:width .6s ease}
+  .meter-label{display:flex;justify-content:space-between;font-size:12px;margin-top:6px}
+
+  /* ---------- Rules list ---------- */
+  .rule-list{margin-top:14px}
+  .rule-chip{background:rgba(255,255,255,.85);border-right:4px solid currentColor;
+    border-radius:8px;padding:8px 12px;margin-bottom:8px;font-family:Consolas,monospace;
+    font-size:13px;direction:ltr;text-align:left}
+
+  /* ---------- Rules reference ---------- */
+  .rules-ref{margin-top:22px}
+  .rules-ref .rule-item{background:#f7f9fc;border-right:4px solid var(--blue);
+    border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  .rules-ref .rule-item .head{display:flex;justify-content:space-between;
+    align-items:center;font-size:13px;font-weight:700;margin-bottom:8px}
+  .rules-ref .rule-item .head .tag{padding:3px 10px;border-radius:999px;font-size:11px}
+  .tag.sick{background:#fdecec;color:#c62828}
+  .tag.safe{background:#e6f8ee;color:#1b7f4a}
+  .rules-ref .rule-item ul{list-style:none;font-family:Consolas,monospace;
+    direction:ltr;text-align:left;font-size:12.5px;color:#33475b}
+  .rules-ref .rule-item li{padding:3px 0;border-bottom:1px dashed #e3eaf3}
+  .rules-ref .rule-item li:last-child{border:none}
+  .rules-ref .rule-item li::before{content:"IF ";color:var(--blue);font-weight:700}
+
+  /* ---------- Footer ---------- */
+  footer{text-align:center;color:#8395a7;font-size:12px;margin-top:30px;line-height:2}
+  footer b{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="logo">🫀</div>
+    <div>
+      <h1>سامانه هوشمند تشخیص آریتمی قلبی</h1>
+      <p>موتور قوانین بالینی مبتنی بر ویژگی‌های ECG</p>
+    </div>
+    <span class="badge">Rule-Based Engine v1.0</span>
+  </header>
+
+  <div class="grid">
+
+    <!-- ================= INPUT CARD ================= -->
+    <section class="card">
+      <h2><span class="dot"></span>ورود داده بیمار</h2>
+
+      <div class="field">
+        <label>t_wave_inversion <span>(0 تا 1)</span></label>
+        <div class="row">
+          <input type="range" id="in_t" min="0" max="1" step="0.01" value="0.50">
+          <span class="val" id="v_t">0.50</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>qt_interval <span>(میلی‌ثانیه، 300 تا 500)</span></label>
+        <div class="row">
+          <input type="range" id="in_qt" min="300" max="500" step="1" value="420">
+          <span class="val" id="v_qt">420</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>lf_hf_ratio <span>(0 تا 5)</span></label>
+        <div class="row">
+          <input type="range" id="in_lf" min="0" max="5" step="0.01" value="2.00">
+          <span class="val" id="v_lf">2.00</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>p_wave_amplitude <span>(میلی‌ولت، 0 تا 0.5)</span></label>
+        <div class="row">
+          <input type="range" id="in_p" min="0" max="0.5" step="0.01" value="0.15">
+          <span class="val" id="v_p">0.15</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="analyze()">🔍 تحلیل و تشخیص</button>
+        <button class="btn-ghost" onclick="resetForm()">↺ بازنشانی</button>
+        <button class="btn-sample" onclick="loadSample()">🧪 بیمار نمونه</button>
+      </div>
+
+      <!-- Result box -->
+      <div id="resultBox" class="result"></div>
+    </section>
+
+    <!-- ================= RULES REFERENCE ================= -->
+    <section class="card">
+      <h2><span class="dot"></span>قوانین فعال سامانه</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
+        قوانین به ترتیب بررسی می‌شوند؛ اولین قانون منطبق، تصمیم نهایی است.
+      </p>
+      <div class="rules-ref" id="rulesRef"></div>
+    </section>
+  </div>
+
+  <footer>
+    ⚕️ این سامانه صرفاً ابزار کمک‌تشخیصی آموزشی است و جایگزین نظر پزشک متخصص نیست.<br>
+    © 2025 Cardiac Arrhythmia Rule Platform
+  </footer>
+</div>
+
+<!-- ================= JS ================= -->
+<script>
+/* =========================================================
+   1) قوانین (دقیقاً از platform_rules.json)
+   ========================================================= */
+const RULES = [
+  { conditions:["t_wave_inversion <= 0.45","qt_interval <= 424.13","lf_hf_ratio <= 1.98","p_wave_amplitude > 0.13"], prediction:"سالم", confidence:0.809 },
+  { conditions:["t_wave_inversion <= 0.45","qt_interval <= 424.13","lf_hf_ratio > 1.98","lf_hf_ratio > 2.20"], prediction:"بیمار", confidence:0.864 },
+  { conditions:["t_wave_inversion <= 0.45","qt_interval > 424.13","t_wave_inversion <= 0.40","p_wave_amplitude <= 0.18"], prediction:"بیمار", confidence:0.770 },
+  { conditions:["t_wave_inversion <= 0.45","qt_interval > 424.13","t_wave_inversion <= 0.40","p_wave_amplitude > 0.18"], prediction:"بیمار", confidence:0.953 },
+  { conditions:["t_wave_inversion <= 0.45","qt_interval > 424.13","t_wave_inversion > 0.40","lf_hf_ratio <= 1.60"], prediction:"بیمار", confidence:1.000 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval <= 409.73","lf_hf_ratio <= 2.11","p_wave_amplitude <= 0.12"], prediction:"سالم", confidence:0.769 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval <= 409.73","lf_hf_ratio <= 2.11","p_wave_amplitude > 0.12"], prediction:"سالم", confidence:0.951 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval <= 409.73","lf_hf_ratio > 2.11","t_wave_inversion <= 0.57"], prediction:"بیمار", confidence:0.857 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval > 409.73","qt_interval <= 443.93","p_wave_amplitude > 0.16"], prediction:"سالم", confidence:0.753 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval > 409.73","qt_interval > 443.93","t_wave_inversion <= 0.69"], prediction:"بیمار", confidence:0.936 },
+  { conditions:["t_wave_inversion > 0.45","qt_interval > 409.73","qt_interval > 443.93","t_wave_inversion > 0.69"], prediction:"سالم", confidence:0.778 }
+];
+
+/* =========================================================
+   2) موتور ارزیابی قوانین
+   ========================================================= */
+function parseCondition(cond){
+  const m = cond.match(/^\s*(\w+)\s*(<=|>=|<|>|==)\s*(-?\d+\.?\d*)\s*$/);
+  if(!m) throw new Error("شرط نامعتبر: " + cond);
+  return { feat:m[1], op:m[2], val:parseFloat(m[3]) };
+}
+
+function checkCondition(patient, cond){
+  const {feat,op,val} = parseCondition(cond);
+  if(patient[feat] === undefined) return null;
+  const x = patient[feat];
+  switch(op){
+    case "<=": return x <= val;
+    case ">=": return x >= val;
+    case "<":  return x <  val;
+    case ">":  return x >  val;
+    case "==": return Math.abs(x - val) < 1e-9;
+  }
+  return false;
+}
+
+function evaluateRules(patient){
+  for(let i=0;i<RULES.length;i++){
+    const r = RULES[i];
+    const checks = r.conditions.map(c => checkCondition(patient,c));
+    if(checks.some(c => c === null)) continue;
+    if(checks.every(Boolean)){
+      return { matched:true, ruleIndex:i+1, prediction:r.prediction,
+               confidence:r.confidence, conditions:r.conditions };
+    }
+  }
+  return { matched:false, prediction:"نامشخص", confidence:0, conditions:[] };
+}
+
+/* =========================================================
+   3) UI — اسلایدرها و برچسب‌ها
+   ========================================================= */
+const inputs = {
+  t:  document.getElementById("in_t"),
+  qt: document.getElementById("in_qt"),
+  lf: document.getElementById("in_lf"),
+  p:  document.getElementById("in_p")
+};
+const labels = {
+  t:  document.getElementById("v_t"),
+  qt: document.getElementById("v_qt"),
+  lf: document.getElementById("v_lf"),
+  p:  document.getElementById("v_p")
+};
+
+function syncLabels(){
+  labels.t.textContent  = parseFloat(inputs.t.value).toFixed(2);
+  labels.qt.textContent = inputs.qt.value;
+  labels.lf.textContent = parseFloat(inputs.lf.value).toFixed(2);
+  labels.p.textContent  = parseFloat(inputs.p.value).toFixed(2);
+}
+Object.values(inputs).forEach(el => el.addEventListener("input", syncLabels));
+syncLabels();
+
+/* =========================================================
+   4) تحلیل
+   ========================================================= */
+function analyze(){
+  const patient = {
+    t_wave_inversion: parseFloat(inputs.t.value),
+    qt_interval:      parseFloat(inputs.qt.value),
+    lf_hf_ratio:      parseFloat(inputs.lf.value),
+    p_wave_amplitude: parseFloat(inputs.p.value)
+  };
+  const res = evaluateRules(patient);
+  renderResult(res, patient);
+}
+
+function renderResult(res, patient){
+  const box = document.getElementById("resultBox");
+  box.style.display = "block";
+
+  let cls, icon, title;
+  if(res.prediction === "بیمار"){
+    cls="danger"; icon="⚠️"; title="احتمال آریتمی / حمله قلبی — نیازمند بررسی فوری";
+  } else if(res.prediction === "سالم"){
+    cls="safe"; icon="✅"; title="وضعیت قلب نرمال — بدون نشانه آریتمی";
+  } else {
+    cls="unknown"; icon="❓"; title="قانون منطبقی یافت نشد — نیاز به ارزیابی متخصص";
+  }
+  box.className = "result " + cls;
+
+  const confPct = (res.confidence*100).toFixed(1);
+  const meterColor = res.confidence>=0.8 ? "var(--green)"
+                    : res.confidence>=0.6 ? "var(--amber)"
+                    : "var(--red)";
+
+  let rulesHTML = "";
+  if(res.matched){
+    rulesHTML = `<div class="rule-list">${
+      res.conditions.map(c => `<div class="rule-chip">IF <b>${c}</b></div>`).join("")
+    }</div>`;
+  }
+
+  box.innerHTML = `
+    <h3>${icon} ${title}</h3>
+    <div class="meta">
+      <b>اطمینان مدل:</b> ${confPct}%
+      &nbsp;|&nbsp;
+      <b>قانون منطبق:</b> ${res.matched ? "#"+res.ruleIndex : "—"}
+    </div>
+    <div class="meter"><i style="width:${confPct}%;background:${meterColor}"></i></div>
+    <div class="meter-label"><span>0%</span><span>100%</span></div>
+    ${rulesHTML}
+  `;
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* =========================================================
+   5) اکشن‌های کمکی
+   ========================================================= */
+function resetForm(){
+  inputs.t.value = 0.50;  labels.t.textContent  = "0.50";
+  inputs.qt.value= 420;   labels.qt.textContent = "420";
+  inputs.lf.value= 2.00;  labels.lf.textContent = "2.00";
+  inputs.p.value = 0.15;  labels.p.textContent  = "0.15";
+  document.getElementById("resultBox").style.display = "none";
+}
+
+function loadSample(){
+  inputs.t.value = 0.55;  labels.t.textContent  = "0.55";
+  inputs.qt.value= 430;   labels.qt.textContent = "430";
+  inputs.lf.value= 1.75;  labels.lf.textContent = "1.75";
+  inputs.p.value = 0.15;  labels.p.textContent  = "0.15";
+  analyze();
+}
+
+/* =========================================================
+   6) نمایش لیست قوانین در سایدبار
+   ========================================================= */
+(function renderRulesRef(){
+  const container = document.getElementById("rulesRef");
+  container.innerHTML = RULES.map((r,i) => {
+    const isSick = r.prediction === "بیمار";
+    const tagCls = isSick ? "sick" : "safe";
+    const items = r.conditions.map(c => `<li>${c}</li>`).join("");
+    return `
+      <div class="rule-item">
+        <div class="head">
+          <span>قانون #${i+1}</span>
+          <span class="tag ${tagCls}">${r.prediction} — ${(r.confidence*100).toFixed(1)}%</span>
+        </div>
+        <ul>${items}</ul>
+      </div>`;
+  }).join("");
+})();
+</script>
+</body>
+</html>
